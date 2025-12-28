@@ -451,7 +451,7 @@ struct DataTypesDemoView: View {
         let samples = (0..<500).map { i in
             sin(Double(i) * 0.1) + 0.3 * sin(Double(i) * 0.3)
         }
-        sampleWaveform = DoubleWaveform1D(values: samples, dt: 0.001, t0: Date())
+        sampleWaveform = DoubleWaveform1D(values: samples, dt: 0.001, t0: PrecisionTimestamp())
     }
 
     private func convertToJSON() {

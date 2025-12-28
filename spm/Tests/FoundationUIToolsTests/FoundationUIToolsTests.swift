@@ -1,9 +1,8 @@
-import FoundationCommon
 import XCTest
 
-@testable import FoundationCommon
+@testable import FoundationUITools
 
-final class FoundationCommonTests: XCTestCase {
+final class FoundationUIToolsTests: XCTestCase {
 
     func testBasic() throws {
 
