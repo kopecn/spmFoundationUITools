@@ -1,4 +1,4 @@
-.PHONY: help clean update-packages build test test-netcat-client-only test-netcat-server-only format tag version checkGitClean mermaid bump-patch bump-minor bump-major release
+.PHONY: help clean update-packages build run-demo run-otgui test test-netcat-client-only test-netcat-server-only format tag version checkGitClean mermaid bump-patch bump-minor bump-major release
 
 .DEFAULT_GOAL := help
 
@@ -19,8 +19,11 @@ update-packages: ##
 build:  ## Build the project in release mode
 	swift build -c release
 
-run: ## Runs the UI demo for this package
-	swift run
+run-demo: ## Run FoundationUIDemo
+	swift run FoundationUIDemo
+
+run-otgui: ## Run OTGUIDemo
+	swift run OTGUIDemo
 
 test:  ## Run tests (excluding netcat tests)
 	swift test --no-parallel

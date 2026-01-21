@@ -227,7 +227,7 @@ public struct BaseWaveformChart: View {
             else { return }
 
             // Calculate time range
-            let maxTime = waveforms.map { Double($0.values.count - 1) * $0.dt }.max() ?? 1.0
+            let maxTime = waveforms.map { Double($0.values.count - 1) * $0.dt.secondsAsDouble }.max() ?? 1.0
 
             // Apply zoom and pan transforms
             let visibleStartTime = max(0, (-panOffset / zoomScale) * maxTime)
@@ -235,7 +235,7 @@ public struct BaseWaveformChart: View {
 
             var isFirstPoint = true
             for dataIndex in stridedIndices {
-                let time = Double(dataIndex) * waveform.dt
+                let time = Double(dataIndex) * waveform.dt.secondsAsDouble
 
                 // Skip points outside visible range
                 guard time >= visibleStartTime && time <= visibleEndTime else { continue }
@@ -264,15 +264,15 @@ public struct BaseWaveformChart: View {
     // Sample waveform data using Waveform1D
     let sampleWaveform1 = DoubleWaveform1D(
         values: (0..<1000).map { sin(Double($0) * 0.1) },
-        dt: 0.001
+        dt: PrecisionTimeInterval(seconds: 0.001)
     )
 
     let sampleWaveform2 = DoubleWaveform1D(
         values: (0..<800).map { cos(Double($0) * 0.15) * 0.7 },
-        dt: 0.0012
+        dt: PrecisionTimeInterval(seconds: 0.0012)
     )
 
-    return BaseWaveformChart(
+    BaseWaveformChart(
         waveforms: [sampleWaveform1, sampleWaveform2],
         labels: ["Sine Wave", "Cosine Wave"],
         colors: [.blue, .red],

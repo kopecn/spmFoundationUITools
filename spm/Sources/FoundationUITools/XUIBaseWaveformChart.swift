@@ -115,8 +115,8 @@ public struct XUIBaseWaveformChart: View {
                 VStack(spacing: 2) {
                     GeometryReader { geometry in
                         chartArea(
-                            chartWidth: Double(geometry.size.x),
-                            chartHeight: Double(geometry.size.y)
+                            chartWidth: geometry.size.width,
+                            chartHeight: geometry.size.height
                         )
                     }
                     xAxisLabels
@@ -142,7 +142,7 @@ public struct XUIBaseWaveformChart: View {
 
                     // Slider (if cursor enabled)
                     if showCursor {
-                        Slider($cursorPosition, minimum: 0.0, maximum: 1.0)
+                        Slider(value: $cursorPosition, in: 0.0...1.0)
                             .frame(height: 14)
                     }
                 }
@@ -151,13 +151,22 @@ public struct XUIBaseWaveformChart: View {
         .padding()
     }
 
+    // Safe conversion from Double to Int, handling infinity and NaN
+    private func safeInt(_ value: Double, default defaultValue: Int = 100) -> Int {
+        guard value.isFinite else { return defaultValue }
+        return Int(value)
+    }
+
     @ViewBuilder
     private func chartArea(chartWidth: Double, chartHeight: Double) -> some View {
+        let safeWidth = safeInt(chartWidth)
+        let safeHeight = safeInt(chartHeight)
+
         ZStack(alignment: .topLeading) {
             // Background using a shape
             BackgroundShape(chartWidth: chartWidth, chartHeight: chartHeight)
                 .fill(.gray.opacity(0.1))
-                .frame(width: Int(chartWidth), height: Int(chartHeight))
+                .frame(width: safeWidth, height: safeHeight)
 
             // Chart content
             chartContent(chartWidth: chartWidth, chartHeight: chartHeight)
@@ -167,14 +176,14 @@ public struct XUIBaseWaveformChart: View {
                 cursorLine(chartWidth: chartWidth, chartHeight: chartHeight)
             }
         }
-        .frame(width: Int(chartWidth), height: Int(chartHeight))
+        .frame(width: safeWidth, height: safeHeight)
     }
 
     @ViewBuilder
     private var legendItems: some View {
         // SwiftCrossUI's ForEach is limited, so build views manually
         let maxCount = min(waveforms.count, colors.count, labels.count)
-        ForEach(0..<maxCount) { index in
+        ForEach(0..<maxCount, id: \.self) { index in
             HStack(spacing: 5) {
                 Rectangle()
                     .fill(colors[index])
@@ -199,7 +208,7 @@ public struct XUIBaseWaveformChart: View {
 
             yAxisViews(chartWidth: chartWidth, chartHeight: chartHeight)
         }
-        .frame(width: Int(chartWidth), height: Int(chartHeight))
+        .frame(width: safeInt(chartWidth), height: safeInt(chartHeight))
     }
 
     // MARK: - Axis Views
@@ -212,11 +221,12 @@ public struct XUIBaseWaveformChart: View {
                 let range = maxValue - minValue
 
                 let verticalPadding = chartHeight * 0.1
+                let safePaddingHeight = max(0, safeInt(verticalPadding, default: 14) - 14)
 
                 Spacer()
-                    .frame(height: Int(verticalPadding) - 14)
+                    .frame(height: safePaddingHeight)
 
-                ForEach(Array(0..<tickCount)) { i in
+                ForEach(Array(0..<tickCount), id: \.self) { i in
                     let normalizedY = Double(i) / Double(tickCount - 1)
                     let value = maxValue - (normalizedY * range)
 
@@ -227,7 +237,7 @@ public struct XUIBaseWaveformChart: View {
                         Spacer()
                     } else {
                         Spacer()
-                            .frame(height: Int(verticalPadding) - 14)
+                            .frame(height: safePaddingHeight)
                     }
                 }
             }
@@ -236,11 +246,11 @@ public struct XUIBaseWaveformChart: View {
     @ViewBuilder
     private var xAxisLabels: some View {
         // Calculate time range for X-axis labels
-        let maxTime = waveforms.map { Double($0.values.count - 1) * $0.dt }.max() ?? 1.0
+        let maxTime = waveforms.map { Double($0.values.count - 1) * $0.dt.secondsAsDouble }.max() ?? 1.0
         let tickCount = 5  // Fewer labels to avoid crowding
 
         HStack(spacing: 0) {
-            ForEach(0..<tickCount) { i in
+            ForEach(0..<tickCount, id: \.self) { i in
                 let normalizedX = Double(i) / Double(tickCount - 1)
                 let time = normalizedX * maxTime
 
@@ -301,7 +311,7 @@ public struct XUIBaseWaveformChart: View {
                     waveformPath(for: waveforms[7], color: colors[7], chartWidth: chartWidth, chartHeight: chartHeight)
                 }
             }
-            .frame(width: Int(chartWidth), height: Int(chartHeight))
+            .frame(width: safeInt(chartWidth), height: safeInt(chartHeight))
         }
     }
 
@@ -309,7 +319,7 @@ public struct XUIBaseWaveformChart: View {
     private func gridLines(chartWidth: Double, chartHeight: Double) -> some View {
         GridLinesShape(chartWidth: chartWidth, chartHeight: chartHeight)
             .stroke(.gray.opacity(0.3), style: StrokeStyle(width: 0.5))
-            .frame(width: Int(chartWidth), height: Int(chartHeight))
+            .frame(width: safeInt(chartWidth), height: safeInt(chartHeight))
     }
 
     @ViewBuilder
@@ -333,7 +343,7 @@ public struct XUIBaseWaveformChart: View {
             )
             .stroke(.black, style: StrokeStyle(width: 1.0))
         }
-        .frame(width: Int(chartWidth), height: Int(chartHeight))
+        .frame(width: safeInt(chartWidth), height: safeInt(chartHeight))
     }
 
     @ViewBuilder
@@ -363,7 +373,7 @@ public struct XUIBaseWaveformChart: View {
         else { return [] }
 
         // Calculate time range
-        let maxTime = waveforms.map { Double($0.values.count - 1) * $0.dt }.max() ?? 1.0
+        let maxTime = waveforms.map { Double($0.values.count - 1) * $0.dt.secondsAsDouble }.max() ?? 1.0
 
         // Apply zoom and pan transforms
         let visibleStartTime = max(0, (-panOffset / zoomScale) * maxTime)
@@ -376,7 +386,7 @@ public struct XUIBaseWaveformChart: View {
         var points: [Point] = []
 
         for dataIndex in stridedIndices {
-            let time = Double(dataIndex) * waveform.dt
+            let time = Double(dataIndex) * waveform.dt.secondsAsDouble
 
             // Skip points outside visible range
             guard time >= visibleStartTime && time <= visibleEndTime else { continue }
@@ -403,12 +413,12 @@ public struct XUIBaseWaveformChart: View {
         let x = cursorPosition * chartWidth
         CursorLineShape(x: x, chartHeight: chartHeight)
             .stroke(.orange, style: StrokeStyle(width: 2.0))
-            .frame(width: Int(chartWidth), height: Int(chartHeight))
+            .frame(width: safeInt(chartWidth), height: safeInt(chartHeight))
     }
 
     @ViewBuilder
     private var cursorValueDisplay: some View {
-        let maxTime = waveforms.map { Double($0.values.count - 1) * $0.dt }.max() ?? 1.0
+        let maxTime = waveforms.map { Double($0.values.count - 1) * $0.dt.secondsAsDouble }.max() ?? 1.0
         let timeAtCursor = cursorPosition * maxTime
         let yValues = getYValuesAtCursor(time: timeAtCursor)
 
@@ -464,7 +474,7 @@ public struct XUIBaseWaveformChart: View {
 
     private func getYValuesAtCursor(time: Double) -> [Double] {
         waveforms.map { waveform in
-            let index = Int(time / waveform.dt)
+            let index = Int(time / waveform.dt.secondsAsDouble)
             let clampedIndex = min(max(0, index), waveform.values.count - 1)
             return waveform.values[clampedIndex]
         }
@@ -594,13 +604,6 @@ private struct WaveformShape: Shape {
     }
 
     nonisolated func size(fitting proposal: SIMD2<Int>) -> ViewSize {
-        ViewSize(
-            size: SIMD2(x: Int(chartWidth), y: Int(chartHeight)),
-            idealSize: SIMD2(x: Int(chartWidth), y: Int(chartHeight)),
-            minimumWidth: 0,
-            minimumHeight: 0,
-            maximumWidth: nil,
-            maximumHeight: nil
-        )
+        ViewSize(chartWidth, chartHeight)
     }
 }

@@ -36,13 +36,13 @@ struct FoundationUIDemoRootViewL: View {
         let sineValues = (0..<sampleCount).map { i in
             Darwin.sin(Double(i) * dt) + 1
         }
-        let sineWaveform = DoubleWaveform1D(values: sineValues, dt: dt)
+        let sineWaveform = DoubleWaveform1D(values: sineValues, dt: PrecisionTimeInterval(seconds: dt))
 
         // Cosine wave
         let cosineValues = (0..<sampleCount).map { i in
             2 * Darwin.cos(Double(i) * dt) + 2
         }
-        let cosineWaveform = DoubleWaveform1D(values: cosineValues, dt: dt)
+        let cosineWaveform = DoubleWaveform1D(values: cosineValues, dt: PrecisionTimeInterval(seconds: dt))
 
         return [sineWaveform, cosineWaveform]
     }

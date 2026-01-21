@@ -194,8 +194,8 @@ struct WaveformChartDemoView: View {
         }
 
         return [
-            DoubleWaveform1D(values: sineValues, dt: dt, t0: nil),
-            DoubleWaveform1D(values: cosineValues, dt: dt, t0: nil),
+            DoubleWaveform1D(values: sineValues, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
+            DoubleWaveform1D(values: cosineValues, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
         ]
     }
 
@@ -216,8 +216,8 @@ struct WaveformChartDemoView: View {
         }
 
         return [
-            DoubleWaveform1D(values: whiteNoise, dt: dt, t0: nil),
-            DoubleWaveform1D(values: filteredNoise, dt: dt, t0: nil),
+            DoubleWaveform1D(values: whiteNoise, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
+            DoubleWaveform1D(values: filteredNoise, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
         ]
     }
 
@@ -238,8 +238,8 @@ struct WaveformChartDemoView: View {
         }
 
         return [
-            DoubleWaveform1D(values: square1, dt: dt, t0: nil),
-            DoubleWaveform1D(values: square2, dt: dt, t0: nil),
+            DoubleWaveform1D(values: square1, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
+            DoubleWaveform1D(values: square2, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
         ]
     }
 
@@ -257,8 +257,8 @@ struct WaveformChartDemoView: View {
         let invertedSawtooth = sawtooth.map { -$0 * 0.7 }
 
         return [
-            DoubleWaveform1D(values: sawtooth, dt: dt, t0: nil),
-            DoubleWaveform1D(values: invertedSawtooth, dt: dt, t0: nil),
+            DoubleWaveform1D(values: sawtooth, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
+            DoubleWaveform1D(values: invertedSawtooth, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
         ]
     }
 
@@ -292,9 +292,9 @@ struct WaveformChartDemoView: View {
         }
 
         return [
-            DoubleWaveform1D(values: signalA, dt: dt, t0: nil),
-            DoubleWaveform1D(values: signalB, dt: dt, t0: nil),
-            DoubleWaveform1D(values: signalC, dt: dt, t0: nil),
+            DoubleWaveform1D(values: signalA, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
+            DoubleWaveform1D(values: signalB, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
+            DoubleWaveform1D(values: signalC, dt: PrecisionTimeInterval(seconds: dt), t0: nil),
         ]
     }
 }
@@ -312,23 +312,7 @@ struct WaveformInfoPanel: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 20) {
                         ForEach(Array(waveforms.enumerated()), id: \.offset) { index, waveform in
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text("Waveform \(index + 1)")
-                                    .font(.subheadline)
-                                    .fontWeight(.medium)
-
-                                Text("Samples: \(waveform.sampleCount)")
-                                Text("Duration: \(String(format: "%.3f", waveform.duration))s")
-                                Text("Sample Rate: \(String(format: "%.0f", waveform.samplingFrequency))Hz")
-                                Text("Mean: \(String(format: "%.3f", waveform.mean))")
-                                Text("RMS: \(String(format: "%.3f", waveform.rms))")
-                                if let min = waveform.minimum, let max = waveform.maximum {
-                                    Text("Range: \(String(format: "%.3f", min)) to \(String(format: "%.3f", max))")
-                                }
-                            }
-                            .padding()
-                            .background(Color.gray.opacity(0.1))
-                            .cornerRadius(8)
+                            waveformInfoCard(index: index, waveform: waveform)
                         }
                     }
                     .padding(.horizontal)
@@ -336,6 +320,30 @@ struct WaveformInfoPanel: View {
             }
             .padding()
         }
+    }
+
+    @ViewBuilder
+    private func waveformInfoCard(index: Int, waveform: DoubleWaveform1D) -> some View {
+        let durationSeconds = waveform.duration.secondsAsDouble
+        let sampleRateHz = 1.0 / waveform.dt.secondsAsDouble
+
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Waveform \(index + 1)")
+                .font(.subheadline)
+                .fontWeight(.medium)
+
+            Text("Samples: \(waveform.sampleCount)")
+            Text("Duration: \(String(format: "%.3f", durationSeconds))s")
+            Text("Sample Rate: \(String(format: "%.0f", sampleRateHz))Hz")
+            Text("Mean: \(String(format: "%.3f", waveform.mean))")
+            Text("RMS: \(String(format: "%.3f", waveform.rms))")
+            if let min = waveform.minimum, let max = waveform.maximum {
+                Text("Range: \(String(format: "%.3f", min)) to \(String(format: "%.3f", max))")
+            }
+        }
+        .padding()
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(8)
     }
 }
 
@@ -451,7 +459,7 @@ struct DataTypesDemoView: View {
         let samples = (0..<500).map { i in
             sin(Double(i) * 0.1) + 0.3 * sin(Double(i) * 0.3)
         }
-        sampleWaveform = DoubleWaveform1D(values: samples, dt: 0.001, t0: PrecisionTimestamp())
+        sampleWaveform = DoubleWaveform1D(values: samples, dt: PrecisionTimeInterval(seconds: 0.001), t0: PrecisionTimestamp())
     }
 
     private func convertToJSON() {
